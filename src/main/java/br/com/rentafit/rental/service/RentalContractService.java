@@ -14,6 +14,8 @@ import br.com.rentafit.rental.dto.*;
 import br.com.rentafit.rental.mapper.RentalMapper;
 import br.com.rentafit.rental.port.CustomerPort;
 import br.com.rentafit.rental.port.CustomerPort.CustomerSnapshot;
+import br.com.rentafit.rental.port.RentalItemPort;
+import br.com.rentafit.rental.port.RentalItemPort.RentalItemSnapshot;
 import br.com.rentafit.rental.repository.RentalContractRepository;
 import br.com.rentafit.rental.validation.RentalContractValidator;
 import br.com.rentafit.sector.domain.Sector;
@@ -22,7 +24,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -62,6 +66,7 @@ public class RentalContractService {
     private final RentalContractValidator validator;
     private final RentalWorkflowService workflowService;
     private final CustomerPort customerPort;
+    private final RentalItemPort rentalItemPort;
     private final RentalMapper mapper;
     private final RentalRevisionService revisionService;
     private final RentalProposalDuplication proposalDuplication;
@@ -106,6 +111,25 @@ public class RentalContractService {
     @Transactional(readOnly = true)
     public Page<RentalContractSummaryDTO> findByCustomer(UUID customerId, Pageable pageable) {
         return toSummaryPage(contractRepository.findByCustomerId(customerId, pageable));
+    }
+
+    /**
+     * Lista o histórico paginado de contratos de um item de locação pelo legacyId da peça.
+     * Exemplo: {@code service.findByItemLegacyId(1024, List.of(ContractStatus.SIGNED), PageRequest.of(0, 50))}
+     */
+    @Transactional(readOnly = true)
+    public Page<RentalContractSummaryDTO> findByItemLegacyId(
+            Integer legacyId, List<ContractStatus> statuses, Pageable pageable) {
+        RentalItemSnapshot item = rentalItemPort.findByLegacyId(legacyId)
+                .orElseThrow(() -> new ResourceNotFoundException("RentalItem", "legacyId", legacyId));
+        Pageable sortedPageable = pageable.getSort().isUnsorted()
+                ? PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+                        Sort.by(Sort.Order.desc("eventDate"), Sort.Order.desc("createdAt")))
+                : pageable;
+        Page<RentalContract> contracts = (statuses == null || statuses.isEmpty())
+                ? contractRepository.findHistoryByRentalItemId(item.id(), sortedPageable)
+                : contractRepository.findHistoryByRentalItemIdAndStatuses(item.id(), statuses, sortedPageable);
+        return toSummaryPage(contracts);
     }
 
     /**

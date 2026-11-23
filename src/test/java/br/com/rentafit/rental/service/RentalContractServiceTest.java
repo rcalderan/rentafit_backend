@@ -12,6 +12,8 @@ import br.com.rentafit.rental.dto.*;
 import br.com.rentafit.rental.mapper.RentalMapper;
 import br.com.rentafit.rental.port.CustomerPort;
 import br.com.rentafit.rental.port.CustomerPort.CustomerSnapshot;
+import br.com.rentafit.rental.port.RentalItemPort;
+import br.com.rentafit.rental.port.RentalItemPort.RentalItemSnapshot;
 import br.com.rentafit.rental.repository.RentalContractRepository;
 import br.com.rentafit.rental.validation.RentalContractValidator;
 import br.com.rentafit.sector.domain.Sector;
@@ -48,6 +50,7 @@ class RentalContractServiceTest {
     @Mock private RentalContractValidator validator;
     @Mock private RentalWorkflowService workflowService;
     @Mock private CustomerPort customerPort;
+    @Mock private RentalItemPort rentalItemPort;
     @Mock private RentalMapper mapper;
     @Mock private br.com.rentafit.auth.service.CurrentAccountId currentAccountId;
     @Mock private RentalReservationDelta reservationDelta;
@@ -1072,6 +1075,67 @@ class RentalContractServiceTest {
 
         assertThat(result.getContent()).hasSize(1);
         verify(contractRepository).findByCustomerId(customerId, PageRequest.of(0, 10));
+    }
+
+    // ── findByItemLegacyId ─────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("findByItemLegacyId deve retornar histórico completo com ordenação default eventDate DESC")
+    void testFindByItemLegacyId_allStatusesWithDefaultDescSort() {
+        UUID itemId = UUID.randomUUID();
+        RentalItemSnapshot snapshot = new RentalItemSnapshot(
+                itemId, 1024, "Vestido Renda", "Vestidos", "M", "Branco", BigDecimal.valueOf(500), null);
+        Page<RentalContract> page = new PageImpl<>(List.of(draftContract));
+        when(rentalItemPort.findByLegacyId(1024)).thenReturn(Optional.of(snapshot));
+        when(contractRepository.findHistoryByRentalItemId(eq(itemId), any( org.springframework.data.domain.Pageable.class)))
+                .thenReturn(page);
+        when(contractRepository.sumItemValuesByContractIds(any())).thenReturn(List.of());
+        when(contractRepository.sumPaidValuesByContractIds(any())).thenReturn(List.of());
+        when(mapper.toSummaryDTO(draftContract, BigDecimal.ZERO, BigDecimal.ZERO)).thenReturn(summaryDTO);
+
+        Page<RentalContractSummaryDTO> result = contractService.findByItemLegacyId(1024, null, PageRequest.of(0, 20));
+
+        assertThat(result.getContent()).containsExactly(summaryDTO);
+        org.mockito.ArgumentCaptor<org.springframework.data.domain.Pageable> pageableCaptor =
+                org.mockito.ArgumentCaptor.forClass(org.springframework.data.domain.Pageable.class);
+        verify(contractRepository).findHistoryByRentalItemId(eq(itemId), pageableCaptor.capture());
+        assertThat(pageableCaptor.getValue().getSort().getOrderFor("eventDate")).isNotNull();
+        assertThat(pageableCaptor.getValue().getSort().getOrderFor("eventDate").isDescending()).isTrue();
+    }
+
+    @Test
+    @DisplayName("findByItemLegacyId deve filtrar por statuses quando informado e preservar sort explícito")
+    void testFindByItemLegacyId_withStatusesAndCustomSort() {
+        UUID itemId = UUID.randomUUID();
+        RentalItemSnapshot snapshot = new RentalItemSnapshot(
+                itemId, 1024, "Vestido Renda", "Vestidos", "M", "Branco", BigDecimal.valueOf(500), null);
+        List<ContractStatus> statuses = List.of(ContractStatus.SIGNED, ContractStatus.CLOSED, ContractStatus.SUPERSEDED);
+        org.springframework.data.domain.Pageable customPageable = PageRequest.of(
+                0, 10, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Order.desc("createdAt")));
+        Page<RentalContract> page = new PageImpl<>(List.of(draftContract));
+        when(rentalItemPort.findByLegacyId(1024)).thenReturn(Optional.of(snapshot));
+        when(contractRepository.findHistoryByRentalItemIdAndStatuses(itemId, statuses, customPageable))
+                .thenReturn(page);
+        when(contractRepository.sumItemValuesByContractIds(any())).thenReturn(List.of());
+        when(contractRepository.sumPaidValuesByContractIds(any())).thenReturn(List.of());
+        when(mapper.toSummaryDTO(draftContract, BigDecimal.ZERO, BigDecimal.ZERO)).thenReturn(summaryDTO);
+
+        Page<RentalContractSummaryDTO> result =
+                contractService.findByItemLegacyId(1024, statuses, customPageable);
+
+        assertThat(result.getContent()).hasSize(1);
+        verify(contractRepository).findHistoryByRentalItemIdAndStatuses(itemId, statuses, customPageable);
+    }
+
+    @Test
+    @DisplayName("findByItemLegacyId deve lançar ResourceNotFoundException quando legacyId não existe")
+    void testFindByItemLegacyId_itemNotFound() {
+        when(rentalItemPort.findByLegacyId(9999)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> contractService.findByItemLegacyId(9999, null, PageRequest.of(0, 10)))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("9999");
+        verifyNoInteractions(contractRepository);
     }
 
     // ── deliverItem ────────────────────────────────────────────────────────────

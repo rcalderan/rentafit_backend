@@ -2,6 +2,7 @@ package br.com.rentafit.rental.controller;
 
 import br.com.rentafit.common.exception.ResourceNotFoundException;
 import br.com.rentafit.common.exception.ValidationException;
+import br.com.rentafit.rental.domain.enums.ContractStatus;
 import br.com.rentafit.rental.dto.*;
 import br.com.rentafit.rental.service.ItemReservationService;
 import br.com.rentafit.rental.service.RentalContractService;
@@ -386,6 +387,34 @@ class RentalContractControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         verify(itemReservations).findReservationsByItem(rentalItemId, null, true);
+    }
+
+    @Test
+    @DisplayName("GET /byItemLegacy/{legacyId} deve retornar 200 com histórico paginado do item")
+    void testFindByItemLegacyId_returns200() {
+        Page<RentalContractSummaryDTO> page = new PageImpl<>(List.of(summaryDTO));
+        List<ContractStatus> statuses = List.of(ContractStatus.SIGNED, ContractStatus.CLOSED);
+        PageRequest pageable = PageRequest.of(0, 20);
+        when(contractService.findByItemLegacyId(1024, statuses, pageable)).thenReturn(page);
+
+        ResponseEntity<Page<RentalContractSummaryDTO>> response =
+                controller.findByItemLegacyId(1024, statuses, pageable);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getContent()).containsExactly(summaryDTO);
+        verify(contractService).findByItemLegacyId(1024, statuses, pageable);
+    }
+
+    @Test
+    @DisplayName("GET /byItemLegacy/{legacyId} deve propagar ResourceNotFoundException quando item não existe")
+    void testFindByItemLegacyId_notFound() {
+        PageRequest pageable = PageRequest.of(0, 20);
+        when(contractService.findByItemLegacyId(9999, null, pageable))
+                .thenThrow(new ResourceNotFoundException("RentalItem", "legacyId", 9999));
+
+        assertThatThrownBy(() -> controller.findByItemLegacyId(9999, null, pageable))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     // ── withdraw (desistência) ────────────────────────────────────────────────

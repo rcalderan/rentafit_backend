@@ -108,6 +108,34 @@ public interface RentalContractRepository extends JpaRepository<RentalContract, 
             @Param("today") LocalDate today);
 
     /**
+     * Histórico completo de contratos que contêm o item (inclui CLOSED, SUPERSEDED, etc.).
+     * Usa EXISTS para evitar duplicatas na paginação quando o item se repete no contrato.
+     */
+    @Query("""
+            SELECT c FROM RentalContract c
+            WHERE EXISTS (
+                SELECT 1 FROM RentalContractItem i
+                WHERE i.contract = c AND i.rentalItemId = :rentalItemId
+            )
+            """)
+    Page<RentalContract> findHistoryByRentalItemId(
+            @Param("rentalItemId") UUID rentalItemId,
+            Pageable pageable);
+
+    @Query("""
+            SELECT c FROM RentalContract c
+            WHERE c.status IN :statuses
+              AND EXISTS (
+                  SELECT 1 FROM RentalContractItem i
+                  WHERE i.contract = c AND i.rentalItemId = :rentalItemId
+              )
+            """)
+    Page<RentalContract> findHistoryByRentalItemIdAndStatuses(
+            @Param("rentalItemId") UUID rentalItemId,
+            @Param("statuses") Collection<ContractStatus> statuses,
+            Pageable pageable);
+
+    /**
      * Agregado de valores por contrato para listagens paginadas.
      *
      * <p>Substitui o carregamento das coleções items/payments via SUBSELECT em findAll:
