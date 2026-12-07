@@ -102,7 +102,7 @@ class FiscalDocumentServiceTest {
                 "NFE", "SALES", UUID.randomUUID(), "12345678901234567890123456789012345678901234",
                 123L, "1", "123456789012345", "AUTHORIZED", BigDecimal.valueOf(200),
                 "Cliente Teste", "12345678901", "teste@example.com",
-                OffsetDateTime.now(), "<xml/>", null, null, null, null, null);
+                OffsetDateTime.now(), "<xml/>", null, null, null, null, null, null, null);
         FiscalDocument doc = documentNfe();
         when(repository.findByAccessKey(request.accessKey())).thenReturn(Optional.empty());
         when(repository.save(any(FiscalDocument.class))).thenReturn(doc);
@@ -120,7 +120,7 @@ class FiscalDocumentServiceTest {
                 "NFE", null, UUID.randomUUID(), "12345678901234567890123456789012345678901234",
                 123L, "1", "123456789012345", "AUTHORIZED", BigDecimal.valueOf(200),
                 "Cliente Teste", "12345678901", "teste@example.com",
-                OffsetDateTime.now(), "<xml/>", null, null, null, null, null);
+                OffsetDateTime.now(), "<xml/>", null, null, null, null, null, null, null);
         when(repository.findByAccessKey(request.accessKey())).thenReturn(Optional.empty());
         when(repository.save(any(FiscalDocument.class))).thenReturn(documentNfe());
 
@@ -138,7 +138,7 @@ class FiscalDocumentServiceTest {
                 "NFCE", "SALES", UUID.randomUUID(), "12345678901234567890123456789012345678901234",
                 123L, "1", "123456789012345", "AUTHORIZED", BigDecimal.valueOf(200),
                 "Cliente Teste", "12345678901", "teste@example.com",
-                OffsetDateTime.now(), "<xml/>", null, null, null, null, null);
+                OffsetDateTime.now(), "<xml/>", null, null, null, null, null, null, null);
         when(repository.findByAccessKey(request.accessKey())).thenReturn(Optional.empty());
         when(repository.save(any(FiscalDocument.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -157,7 +157,7 @@ class FiscalDocumentServiceTest {
                 existing.getNumber(), "1", "135260007307799", "CANCELLED", existing.getTotalValue(),
                 null, null, null,
                 existing.getIssueDate(), existing.getAuthorizedXml(), "Serviço atualizado", null, "Erro de teste",
-                OffsetDateTime.now(), "135260007307800");
+                OffsetDateTime.now(), "135260007307800", null, null);
         when(repository.findByAccessKey(existing.getAccessKey())).thenReturn(Optional.of(existing));
         when(repository.save(any(FiscalDocument.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -178,7 +178,7 @@ class FiscalDocumentServiceTest {
                 553772299L, "1", "13526000011249345", "AUTHORIZED", BigDecimal.valueOf(200),
                 "Joao Bolão", "657.003.260-78", null,
                 OffsetDateTime.parse("2026-08-22T11:22:36.408Z"),
-                "<nfeProc/>", null, null, null, null, null);
+                "<nfeProc/>", null, null, null, null, null, null, null);
 
         when(repository.findByAccessKey(request.accessKey())).thenReturn(Optional.empty());
         when(repository.save(any(FiscalDocument.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -192,6 +192,24 @@ class FiscalDocumentServiceTest {
     }
 
     // ── helper ─────────────────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("saveFromSync() persiste vínculo da parcela (paymentId + installmentNumber)")
+    void saveFromSync_persisteVinculoParcela() {
+        UUID paymentId = UUID.randomUUID();
+        FiscalDocumentSyncRequest request = new FiscalDocumentSyncRequest(
+                "NFSE", "RENTAL", UUID.randomUUID(), "NFSE-CHAVE-PARCELA-01",
+                10L, "1", "DPS-PROTO-01", "AUTHORIZED", BigDecimal.valueOf(150),
+                "Cliente Teste", "12345678901", null,
+                OffsetDateTime.now(), "<xml/>", null, null, null, null, null, paymentId, 2);
+        when(repository.findByAccessKey(request.accessKey())).thenReturn(Optional.empty());
+        when(repository.save(any(FiscalDocument.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        FiscalDocument result = service.saveFromSync(request);
+
+        assertThat(result.getPaymentId()).isEqualTo(paymentId);
+        assertThat(result.getInstallmentNumber()).isEqualTo(2);
+    }
 
     private FiscalDocument documentNfse() {
         return FiscalDocument.builder()

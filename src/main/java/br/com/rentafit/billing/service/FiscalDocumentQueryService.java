@@ -40,10 +40,11 @@ public class FiscalDocumentQueryService {
             String accessKey,
             OffsetDateTime issueDateFrom,
             OffsetDateTime issueDateTo,
+            UUID originId,
             Pageable pageable) {
 
         return repository.findAll(FiscalDocumentSpecification.withFilters(
-                        type, origin, status, customerDocument, accessKey, issueDateFrom, issueDateTo), pageable)
+                        type, origin, status, customerDocument, accessKey, issueDateFrom, issueDateTo, originId), pageable)
                 .map(mapper::toSummary);
     }
 

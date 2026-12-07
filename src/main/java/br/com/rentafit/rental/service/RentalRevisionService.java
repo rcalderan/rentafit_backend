@@ -102,11 +102,23 @@ public class RentalRevisionService {
 
     private void relinkFiscalDocuments(RentalContract original, RentalContract revision) {
         var documents = fiscalDocuments.findByOriginAndOriginId(FiscalOrigin.RENTAL, original.getId());
-        documents.forEach(doc -> doc.setOriginId(revision.getId()));
-        if (!documents.isEmpty()) {
-            log.info("Re-vinculados {} documento(s) fiscal(is) do contrato {} para a revisão {}",
-                    documents.size(), original.getId(), revision.getId());
+        if (documents.isEmpty()) {
+            return;
         }
+        // Parcelas são recriadas na revisão com novos UUIDs — o número da parcela
+        // é a chave estável para re-vincular documentos emitidos por parcela.
+        java.util.Map<Integer, UUID> paymentByInstallment = revision.getPayments().stream()
+                .filter(p -> p.getInstallmentNumber() != null && p.getId() != null)
+                .collect(java.util.stream.Collectors.toMap(
+                        RentalPayment::getInstallmentNumber, RentalPayment::getId, (first, dup) -> first));
+        documents.forEach(doc -> {
+            doc.setOriginId(revision.getId());
+            if (doc.getInstallmentNumber() != null) {
+                doc.setPaymentId(paymentByInstallment.get(doc.getInstallmentNumber()));
+            }
+        });
+        log.info("Re-vinculados {} documento(s) fiscal(is) do contrato {} para a revisão {}",
+                documents.size(), original.getId(), revision.getId());
     }
 
     public static void requireEligible(RentalContract contract) {

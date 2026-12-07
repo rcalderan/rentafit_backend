@@ -68,6 +68,12 @@ public class FiscalDocumentService {
         existing.setCancelReason(request.cancelReason());
         existing.setCancelledAt(request.cancelledAt());
         existing.setCancelProtocol(request.cancelProtocol());
+        if (request.paymentId() != null) {
+            existing.setPaymentId(request.paymentId());
+        }
+        if (request.installmentNumber() != null) {
+            existing.setInstallmentNumber(request.installmentNumber());
+        }
         FiscalDocument saved = repository.save(existing);
         log.info("FiscalDocument atualizado: id={} type={} status={} accessKey={}",
                 saved.getId(), saved.getType(), saved.getStatus(), saved.getAccessKey());
@@ -102,6 +108,8 @@ public class FiscalDocumentService {
                 .cancelReason(request.cancelReason())
                 .cancelledAt(request.cancelledAt())
                 .cancelProtocol(request.cancelProtocol())
+                .paymentId(request.paymentId())
+                .installmentNumber(request.installmentNumber())
                 .build();
 
         FiscalDocument saved = repository.save(document);

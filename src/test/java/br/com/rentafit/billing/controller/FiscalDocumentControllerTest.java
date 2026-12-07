@@ -80,7 +80,7 @@ class FiscalDocumentControllerTest {
                 .origin("SALES")
                 .build();
         Page<FiscalDocumentSummaryResponse> page = new PageImpl<>(List.of(summary), PageRequest.of(0, 20), 1);
-        when(queryService.search(any(), any(), any(), any(), any(), any(), any(), any()))
+        when(queryService.search(any(), any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(page);
 
         mockMvc.perform(get("/api/fiscal-documents")
@@ -200,7 +200,7 @@ class FiscalDocumentControllerTest {
                 .value(BigDecimal.valueOf(100))
                 .build();
         Page<FiscalDocumentSummaryResponse> page = new PageImpl<>(List.of(summary), PageRequest.of(0, 20), 1);
-        when(queryService.search(any(), any(), any(), any(), any(), any(), any(), any()))
+        when(queryService.search(any(), any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(page);
 
         mockMvc.perform(get("/api/fiscal-documents")

@@ -30,6 +30,8 @@ public class FiscalDocumentResponseMapper {
                 .customerName(resolveCustomerName(customer, document))
                 .origin(document.getOrigin() != null ? document.getOrigin().name() : null)
                 .originId(document.getOriginId())
+                .paymentId(document.getPaymentId())
+                .installmentNumber(document.getInstallmentNumber())
                 .build();
     }
 
@@ -56,6 +58,8 @@ public class FiscalDocumentResponseMapper {
                 .customerName(resolveCustomerName(customer, document))
                 .origin(document.getOrigin() != null ? document.getOrigin().name() : null)
                 .originId(document.getOriginId())
+                .paymentId(document.getPaymentId())
+                .installmentNumber(document.getInstallmentNumber())
                 .build();
     }
 

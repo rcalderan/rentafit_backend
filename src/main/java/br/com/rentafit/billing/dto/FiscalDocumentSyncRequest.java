@@ -27,6 +27,8 @@ public record FiscalDocumentSyncRequest(
         String rejectionReason,
         String cancelReason,
         OffsetDateTime cancelledAt,
-        String cancelProtocol
+        String cancelProtocol,
+        UUID paymentId,
+        Integer installmentNumber
 ) {
 }

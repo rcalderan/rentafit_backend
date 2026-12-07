@@ -85,6 +85,14 @@ public class FiscalDocument {
     @Column(name = "origin_id")
     private UUID originId;
 
+    /** Parcela da locação que originou a emissão; null = nota do contrato inteiro. */
+    @Column(name = "payment_id")
+    private UUID paymentId;
+
+    /** Número da parcela: chave estável para re-vincular o documento após revisão de contrato. */
+    @Column(name = "installment_number")
+    private Integer installmentNumber;
+
     @Column(name = "signed_xml", columnDefinition = "TEXT")
     private String signedXml;
 

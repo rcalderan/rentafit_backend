@@ -22,6 +22,8 @@ public record FiscalDocumentSummaryResponse(
         BigDecimal value,
         String customerName,
         String origin,
-        UUID originId
+        UUID originId,
+        UUID paymentId,
+        Integer installmentNumber
 ) {
 }

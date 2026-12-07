@@ -78,12 +78,17 @@ class RentalRevisionServiceTest {
     @Test
     void confirmationRelinksFiscalDocumentsToRevision() {
         var document = FiscalDocument.builder().id(UUID.randomUUID()).origin(FiscalOrigin.RENTAL)
-                .originId(original.getId()).build();
+                .originId(original.getId()).installmentNumber(1)
+                .paymentId(original.getPayments().getFirst().getId()).build();
         when(fiscalDocuments.findByOriginAndOriginId(FiscalOrigin.RENTAL, original.getId()))
                 .thenReturn(List.of(document));
         revisions.create(original.getId(), () -> "new-1");
+        // saveAndFlush real gera UUIDs novos para as parcelas copiadas; o mock precisa simular isso
+        revision.getPayments().forEach(payment -> payment.setId(UUID.randomUUID()));
+        UUID relinkedPaymentId = revision.getPayments().getFirst().getId();
         revisions.confirm(revision);
         assertThat(document.getOriginId()).isEqualTo(revision.getId());
+        assertThat(document.getPaymentId()).isEqualTo(relinkedPaymentId);
     }
 
     @Test
