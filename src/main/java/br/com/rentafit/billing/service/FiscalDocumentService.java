@@ -6,6 +6,7 @@ import br.com.rentafit.billing.domain.enums.FiscalDocumentType;
 import br.com.rentafit.billing.domain.enums.FiscalOrigin;
 import br.com.rentafit.billing.dto.FiscalDocumentSyncRequest;
 import br.com.rentafit.billing.repository.FiscalDocumentRepository;
+import br.com.rentafit.common.exception.ConflictException;
 import br.com.rentafit.common.exception.ResourceNotFoundException;
 import br.com.rentafit.people.domain.Customer;
 import br.com.rentafit.people.repository.CustomerRepository;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -68,6 +70,12 @@ public class FiscalDocumentService {
         existing.setCancelReason(request.cancelReason());
         existing.setCancelledAt(request.cancelledAt());
         existing.setCancelProtocol(request.cancelProtocol());
+        if (request.paymentId() != null) {
+            existing.setPaymentId(request.paymentId());
+        }
+        if (request.installmentNumber() != null) {
+            existing.setInstallmentNumber(request.installmentNumber());
+        }
         FiscalDocument saved = repository.save(existing);
         log.info("FiscalDocument atualizado: id={} type={} status={} accessKey={}",
                 saved.getId(), saved.getType(), saved.getStatus(), saved.getAccessKey());
@@ -75,6 +83,7 @@ public class FiscalDocumentService {
     }
 
     private FiscalDocument createFromSync(FiscalDocumentSyncRequest request) {
+        rejectDuplicateActiveInstallment(request);
         Customer customer = null;
         if (request.customerDocument() != null) {
             String normalized = request.customerDocument().replaceAll("\\D", "");
@@ -102,12 +111,40 @@ public class FiscalDocumentService {
                 .cancelReason(request.cancelReason())
                 .cancelledAt(request.cancelledAt())
                 .cancelProtocol(request.cancelProtocol())
+                .paymentId(request.paymentId())
+                .installmentNumber(request.installmentNumber())
                 .build();
 
         FiscalDocument saved = repository.save(document);
         log.info("FiscalDocument criado: id={} type={} status={} accessKey={}",
                 saved.getId(), saved.getType(), saved.getStatus(), saved.getAccessKey());
         return saved;
+    }
+
+    /**
+     * Impede duplicidade fiscal: uma parcela só pode ter uma nota ativa
+     * (PENDING/SIGNED/TRANSMITTED/AUTHORIZED). REJECTED e CANCELLED não bloqueiam,
+     * pois a parcela precisa permitir reemissão — ver fiscalDocForParcela no frontend.
+     */
+    private void rejectDuplicateActiveInstallment(FiscalDocumentSyncRequest request) {
+        if (request.installmentNumber() == null || request.originId() == null) {
+            return;
+        }
+        FiscalOrigin origin = resolveOrigin(request.origin());
+        List<FiscalDocumentStatus> activeStatuses = List.of(
+                FiscalDocumentStatus.PENDING,
+                FiscalDocumentStatus.SIGNED,
+                FiscalDocumentStatus.TRANSMITTED,
+                FiscalDocumentStatus.AUTHORIZED);
+        boolean duplicated = repository
+                .findByOriginAndOriginIdAndInstallmentNumber(origin, request.originId(), request.installmentNumber())
+                .stream()
+                .anyMatch(doc -> activeStatuses.contains(doc.getStatus()));
+        if (duplicated) {
+            throw new ConflictException(String.format(
+                    "Já existe nota ativa para a parcela %d do contrato %s — cancele-a antes de reemitir.",
+                    request.installmentNumber(), request.originId()));
+        }
     }
 
     private FiscalDocumentStatus resolveStatus(String status) {

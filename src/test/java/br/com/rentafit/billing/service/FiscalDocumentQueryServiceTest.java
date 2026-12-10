@@ -56,7 +56,7 @@ class FiscalDocumentQueryServiceTest {
 
         Page<FiscalDocumentSummaryResponse> result = service.search(
                 FiscalDocumentType.NFE, FiscalOrigin.SALES, FiscalDocumentStatus.AUTHORIZED,
-                null, null, null, null, PageRequest.of(0, 20));
+                null, null, null, null, null, PageRequest.of(0, 20));
 
         assertThat(result.getContent()).hasSize(1);
         assertThat(result.getTotalElements()).isEqualTo(1);

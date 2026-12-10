@@ -81,6 +81,7 @@ public class FiscalDocumentController {
             @RequestParam(required = false) FiscalDocumentStatus status,
             @RequestParam(required = false) String customerDocument,
             @RequestParam(required = false) String accessKey,
+            @RequestParam(required = false) UUID originId,
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime issueDateFrom,
             @RequestParam(required = false)
@@ -89,7 +90,7 @@ public class FiscalDocumentController {
 
         validateSort(pageable);
         return ResponseEntity.ok(queryService.search(type, origin, status, customerDocument, accessKey,
-                issueDateFrom, issueDateTo, pageable));
+                issueDateFrom, issueDateTo, originId, pageable));
     }
 
     @GetMapping("/{id}")

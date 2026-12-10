@@ -38,11 +38,28 @@ class FiscalDocumentSpecificationTest {
         Page<FiscalDocument> page = repository.findAll(
                 FiscalDocumentSpecification.withFilters(
                         FiscalDocumentType.NFE, FiscalOrigin.SALES, FiscalDocumentStatus.AUTHORIZED,
-                        null, null, null, null),
+                        null, null, null, null, null),
                 PageRequest.of(0, 20));
 
         assertThat(page.getContent()).hasSize(1);
         assertThat(page.getContent().get(0).getType()).isEqualTo(FiscalDocumentType.NFE);
+    }
+
+    @Test
+    @DisplayName("withFilters filtra documentos pelo originId")
+    void withFilters_filtraPorOriginId() {
+        UUID targetOrigin = UUID.randomUUID();
+        FiscalDocument match = document(FiscalDocumentType.NFSE, FiscalOrigin.RENTAL, FiscalDocumentStatus.AUTHORIZED);
+        match.setOriginId(targetOrigin);
+        repository.save(match);
+        repository.save(document(FiscalDocumentType.NFSE, FiscalOrigin.RENTAL, FiscalDocumentStatus.AUTHORIZED));
+
+        Page<FiscalDocument> page = repository.findAll(
+                FiscalDocumentSpecification.withFilters(null, null, null, null, null, null, null, targetOrigin),
+                PageRequest.of(0, 20));
+
+        assertThat(page.getContent()).hasSize(1);
+        assertThat(page.getContent().getFirst().getOriginId()).isEqualTo(targetOrigin);
     }
 
     @Test
@@ -52,7 +69,7 @@ class FiscalDocumentSpecificationTest {
         repository.save(document(FiscalDocumentType.NFSE, FiscalOrigin.RENTAL, FiscalDocumentStatus.AUTHORIZED));
 
         Page<FiscalDocument> page = repository.findAll(
-                FiscalDocumentSpecification.withFilters(null, null, null, null, null, null, null),
+                FiscalDocumentSpecification.withFilters(null, null, null, null, null, null, null, null),
                 PageRequest.of(0, 20, Sort.by("issueDate").descending()));
 
         assertThat(page.getContent()).hasSize(2);

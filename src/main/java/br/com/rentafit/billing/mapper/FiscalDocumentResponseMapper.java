@@ -26,10 +26,14 @@ public class FiscalDocumentResponseMapper {
                 .series(document.getSeries())
                 .accessKey(document.getAccessKey())
                 .emissionDate(document.getIssueDate())
+                .protocol(document.getProtocol())
+                .cancelProtocol(document.getCancelProtocol())
                 .value(document.getTotalValue())
                 .customerName(resolveCustomerName(customer, document))
                 .origin(document.getOrigin() != null ? document.getOrigin().name() : null)
                 .originId(document.getOriginId())
+                .paymentId(document.getPaymentId())
+                .installmentNumber(document.getInstallmentNumber())
                 .build();
     }
 
@@ -56,6 +60,8 @@ public class FiscalDocumentResponseMapper {
                 .customerName(resolveCustomerName(customer, document))
                 .origin(document.getOrigin() != null ? document.getOrigin().name() : null)
                 .originId(document.getOriginId())
+                .paymentId(document.getPaymentId())
+                .installmentNumber(document.getInstallmentNumber())
                 .build();
     }
 

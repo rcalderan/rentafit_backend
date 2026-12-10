@@ -7,6 +7,7 @@ import br.com.rentafit.billing.domain.enums.FiscalOrigin;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.OffsetDateTime;
+import java.util.UUID;
 
 /**
  * Especificações dinâmicas para filtrar {@link FiscalDocument} sem expor a entidade.
@@ -24,14 +25,23 @@ public final class FiscalDocumentSpecification {
             String customerDocument,
             String accessKey,
             OffsetDateTime issueDateFrom,
-            OffsetDateTime issueDateTo) {
+            OffsetDateTime issueDateTo,
+            UUID originId) {
 
         return Specification.where(ofType(type))
                 .and(ofOrigin(origin))
                 .and(ofStatus(status))
                 .and(ofCustomerDocument(customerDocument))
                 .and(ofAccessKey(accessKey))
-                .and(issuedBetween(issueDateFrom, issueDateTo));
+                .and(issuedBetween(issueDateFrom, issueDateTo))
+                .and(ofOriginId(originId));
+    }
+
+    private static Specification<FiscalDocument> ofOriginId(UUID originId) {
+        if (originId == null) {
+            return null;
+        }
+        return (root, query, cb) -> cb.equal(root.get("originId"), originId);
     }
 
     private static Specification<FiscalDocument> ofType(FiscalDocumentType type) {

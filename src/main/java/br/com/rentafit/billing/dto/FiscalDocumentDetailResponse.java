@@ -28,6 +28,8 @@ public record FiscalDocumentDetailResponse(
         String customerEmail,
         String customerName,
         String origin,
-        UUID originId
+        UUID originId,
+        UUID paymentId,
+        Integer installmentNumber
 ) {
 }

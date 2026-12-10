@@ -33,6 +33,8 @@ class FiscalDocumentResponseMapperTest {
         assertThat(result.type()).isEqualTo("NFE");
         assertThat(result.status()).isEqualTo("AUTHORIZED");
         assertThat(result.customerName()).isEqualTo("Maria Souza");
+        assertThat(result.protocol()).isEqualTo("123456789");
+        assertThat(result.cancelProtocol()).isNull();
         assertThat(result.value()).isEqualByComparingTo(BigDecimal.valueOf(350));
     }
 

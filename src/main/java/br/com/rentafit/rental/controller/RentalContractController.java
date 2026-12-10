@@ -1,6 +1,7 @@
 package br.com.rentafit.rental.controller;
 
 import br.com.rentafit.common.search.SearchMode;
+import br.com.rentafit.rental.domain.enums.ContractStatus;
 import br.com.rentafit.rental.dto.*;
 import br.com.rentafit.rental.service.RentalContractService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -97,6 +98,23 @@ public class RentalContractController {
             @RequestParam(defaultValue = "false") boolean includePendingReturn) {
         return ResponseEntity.ok(
                 itemReservations.findReservationsByItem(rentalItemId, excludeContractId, includePendingReturn));
+    }
+
+    @GetMapping("/byItemLegacy/{legacyId}")
+    @Operation(summary = "Listar histórico de contratos de um item pelo legacyId",
+            description = "Resolve o item pelo legacyId do catálogo e retorna todos os contratos (incluindo CLOSED, "
+                    + "SUPERSEDED, etc.) paginados e ordenados por eventDate DESC por padrão. "
+                    + "Aceita filtro opcional por statuses.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Histórico de contratos do item retornado"),
+            @ApiResponse(responseCode = "404", description = "Item não encontrado para o legacyId informado")
+    })
+    public ResponseEntity<Page<RentalContractSummaryDTO>> findByItemLegacyId(
+            @PathVariable Integer legacyId,
+            @Parameter(description = "Lista opcional de status (ex.: SIGNED,FINALIZED,CLOSED)")
+            @RequestParam(required = false) List<ContractStatus> statuses,
+            Pageable pageable) {
+        return ResponseEntity.ok(contractService.findByItemLegacyId(legacyId, statuses, pageable));
     }
 
     @PostMapping
