@@ -19,6 +19,8 @@ public record FiscalDocumentSummaryResponse(
         String series,
         String accessKey,
         OffsetDateTime emissionDate,
+        String protocol,
+        String cancelProtocol,
         BigDecimal value,
         String customerName,
         String origin,

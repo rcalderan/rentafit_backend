@@ -19,4 +19,6 @@ public interface FiscalDocumentRepository extends JpaRepository<FiscalDocument, 
     List<FiscalDocument> findByTypeAndOriginId(FiscalDocumentType type, UUID originId);
 
     List<FiscalDocument> findByOriginAndOriginId(FiscalOrigin origin, UUID originId);
+
+    List<FiscalDocument> findByOriginAndOriginIdAndInstallmentNumber(FiscalOrigin origin, UUID originId, Integer installmentNumber);
 }
